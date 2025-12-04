@@ -1,0 +1,31 @@
+cmake_minimum_required(VERSION 3.22)
+project(fft)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${PROJECT_SOURCE_DIR}/other_implementations/findFFTW")
+message(${CMAKE_CXX_COMPILER_ID})
+if (NOT CMAKE_CXX_COMPILER_ID STREQUAL "IntelLLVM")
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
+endif ()
+if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+    add_compile_options(-O0 -Wall -Wextra -g3 -march=native)
+endif()
+if (CMAKE_BUILD_TYPE STREQUAL "Release")
+    add_compile_options(-O3 -Wall -Wextra -march=native -flto=thin)
+    add_link_options(-flto=thin -fuse-ld=lld)
+endif()
+add_subdirectory(fft)
+find_package(Eigen3 3.4 REQUIRED NO_MODULE)
+find_package(FFTW REQUIRED)
+find_package(IPP HINTS /opt/intel/oneapi/ipp/2021.10/lib/cmake/ipp)
+
+include_directories(.)
+add_executable(flops_benchmark flops_benchmark.cpp other_implementations/pffft.h other_implementations/pffft.c
+        fft/fft.h)
+target_link_libraries(flops_benchmark fft Eigen3::Eigen FFTW::Float m ${IPP_LIBRARIES})
+
+add_executable(test test.cpp fft/fft.h)
+target_link_libraries(test fft Eigen3::Eigen)
+add_executable(nanobench nanobenchmark.cpp other_implementations/pffft.h other_implementations/pffft.c
+        fft/fft.h)
+target_link_libraries(nanobench fft Eigen3::Eigen FFTW::Float m ${IPP_LIBRARIES})
